@@ -1,48 +1,37 @@
-import { Schema, model } from "mongoose"
-import bcrypt from "bcrypt"
+const mongoose = require('mongoose')
 
-const UserSchema = new Schema({
-    first_name: {
-        type: String,
-        required: true
-    },
-    last_name: {
-        type: String,
-        required: true
-    },
-    email: {
-        type: String,
-        required: true,
-        unique: true
-    },
-    age: {
-        type: Number,
-        required: true
-    },
-    password: {
-        type: String,
-        required: true
-    },
-    cart: {
-        type: Schema.Types.ObjectId,
-        ref: 'Cart'
-    },
-    role: {
-        type: String,
-        default: 'user'
-    }
+const userSchema = new mongoose.Schema({
+  first_name: {
+    type: String,
+    required: true
+  },
+  last_name: {
+    type: String,
+    required: true
+  },
+  email: {
+    type: String,
+    required: true,
+    unique: true
+  },
+  age: {
+    type: Number,
+    required: true
+  },
+  password: {
+    type: String,
+    required: true
+  },
+  cart: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Cart'
+  },
+  role: {
+    type: String,
+    default: 'user'
+  }
 }, {
-    timestamps: true
+  timestamps: true
 })
 
-UserSchema.pre('save', function(next) {
-    if (!this.isModified('password')) return next()
-    this.password = bcrypt.hashSync(this.password, 10)
-    next()
-})
-
-UserSchema.methods.comparePassword = function(candidatePassword) {
-    return bcrypt.compareSync(candidatePassword, this.password)
-}
-
-export default model('User', UserSchema)
+module.exports = mongoose.model('User', userSchema) 

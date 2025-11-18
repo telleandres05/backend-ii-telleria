@@ -1,51 +1,62 @@
-import express from "express"
-import mongoose from "mongoose"
-import cookieParser from "cookie-parser"
-import passport from "passport"
+const express = require('express')
+const mongoose = require('mongoose')
+const passport = require('./config/passport.config')
+const config = require('./config/env')
 
-
-import usersRoutes from "./routes/user.router.js"
-import productsRoutes from "./routes/product.router.js"
-import sessionsRoutes from "./routes/session.router.js"
-import { initializePassport } from "./config/passport.config.js"
-import envs from "./config/env.js"
+const sessionRouter = require('./routes/session.router')
+const productRouter = require('./routes/product.router')
+const cartRouter = require('./routes/cart.router')
 
 const app = express()
 
-const PORT = process.env.PORT
-
-const URL = process.env.URL
-
-const connectDB = async (URL) => {
-    try {
-        await mongoose.connect(URL)
-        console.log('Conexión exitosa a MongoDB')
-    } catch (error) {
-        console.error('Error de conexión:', error)
-    }
-}
-
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
-app.use(cookieParser())
-
-initializePassport()
 app.use(passport.initialize())
 
-app.get('/', (req, res) => {
-    res.send('HOME')
+mongoose.connect(config.mongoUri)
+  .then(() => console.log('Conectado a MongoDB'))
+  .catch(err => console.error('Error al conectar a MongoDB:', err))
+
+app.use('/api/sessions', sessionRouter)
+app.use('/api/products', productRouter)
+app.use('/api/carts', cartRouter)
+
+app.get('/reset-password', (req, res) => {
+  res.send(`
+    <html>
+      <head><title>Restablecer Contraseña</title></head>
+      <body>
+        <h1>Restablecer Contraseña</h1>
+        <form id="resetForm">
+          <input type="password" id="password" placeholder="Nueva contraseña" required>
+          <button type="submit">Restablecer</button>
+        </form>
+        <div id="message"></div>
+        <script>
+          const token = new URLSearchParams(window.location.search).get('token')
+          document.getElementById('resetForm').addEventListener('submit', async (e) => {
+            e.preventDefault()
+            const password = document.getElementById('password').value
+            try {
+              const response = await fetch('/api/sessions/reset-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token, newPassword: password })
+              })
+              const data = await response.json()
+              document.getElementById('message').innerText = data.message || data.error
+            } catch (error) {
+              document.getElementById('message').innerText = 'Error al restablecer contraseña'
+            }
+          })
+        </script>
+      </body>
+    </html>
+  `)
 })
 
-app.use('/api/sessions', sessionsRoutes)
-app.use('/api/users', usersRoutes)
-app.use('/api/products', productsRoutes)
-
-app.use((req, res) => {
-    res.status(404).json({ error: 'Ruta no encontrada' })
+app.listen(config.port, () => {
+  console.log(`Servidor corriendo en puerto ${config.port}`)
 })
 
-connectDB(URL)
-
-app.listen(app.get('PORT'), () => {
-    console.log(`Servidor escuchando en puerto ${PORT}`)
-})
+module.exports = app
